@@ -1,0 +1,34 @@
+{
+  "perfil": {
+    "nombre": "Felipe Otondo",
+    "variantes": "F. Otondo",
+    "institucion": "Universidad Austral de Chile",
+    "unidad": "Instituto de Acústica",
+    "disciplina": "Música (composición, arte sonoro)",
+    "pais": "Chile",
+    "orcid": ""
+  },
+  "obras": [
+    {"id": "w1", "titulo": "Night Study 1", "anio": "2013", "tipo": "electroacústica", "modo": "alografica", "confirmada": true},
+    {"id": "w2", "titulo": "Night Study 2", "anio": "2015", "tipo": "electroacústica", "modo": "alografica", "confirmada": true},
+    {"id": "w3", "titulo": "Night Study 3", "anio": "2017", "tipo": "electroacústica", "modo": "alografica", "confirmada": true},
+    {"id": "w4", "titulo": "Mombasa", "anio": "2021", "tipo": "EP / paisaje sonoro", "modo": "alografica", "confirmada": true},
+    {"id": "w5", "titulo": "Showtime", "anio": "2004", "tipo": "electroacústica", "modo": "alografica", "confirmada": true},
+    {"id": "w6", "titulo": "Soundlapse", "anio": "2020", "tipo": "proyecto de paisaje sonoro", "modo": "alografica", "confirmada": true}
+  ],
+  "relaciones": [
+    {"id": "r1", "obras": ["w1","w2","w3"], "conjunto": "Disco Night studies (2018)", "mediador": "Sargasso", "tipo_mediador": "sello", "capa": "activacion", "tipo": "seleccion", "decision": "curaduria_externa", "relacion_autor": "externo", "pais": "Reino Unido", "fecha": "2018", "procedencia": "descubierto", "fuente": "https://revistamusicalchilena.uchile.cl/", "cita": "Night studies. [CD] Sargasso, SCD28082"},
+    {"id": "r2", "obras": ["w1","w2","w3"], "conjunto": "Disco Night studies (2018)", "mediador": "Fondo de Fomento de la Música Nacional", "tipo_mediador": "fondo", "capa": "ex_ante", "tipo": "seleccion", "decision": "jurado_externo", "relacion_autor": "externo", "pais": "Chile", "fecha": "2017", "procedencia": "descubierto", "fuente": "https://revistamusicalchilena.uchile.cl/", "cita": "Sargasso, SCD28082 / Fondo de Fomento de la Música Nacional, 2018"},
+    {"id": "r3", "obras": ["w1","w2","w3"], "conjunto": "Disco Night studies (2018)", "mediador": "Julio Garrido Letelier (Revista Musical Chilena)", "tipo_mediador": "crítico", "capa": "recepcion", "tipo": "seleccion", "decision": "curaduria_externa", "relacion_autor": "externo", "pais": "Chile", "fecha": "2019", "procedencia": "descubierto", "fuente": "https://revistamusicalchilena.uchile.cl/", "cita": "Reseña de fonograma, RMCH 231 (2019)"},
+    {"id": "r4", "obras": ["w2"], "mediador": "Festival Atemporánea", "tipo_mediador": "festival", "capa": "activacion", "tipo": "seleccion", "decision": "curaduria_externa", "relacion_autor": "externo", "pais": "Argentina", "fecha": "2019", "procedencia": "descubierto", "fuente": "https://www.concertzender.nl/", "cita": "Festival Atemporánea, Buenos Aires, 2019"},
+    {"id": "r5", "obras": ["w2"], "mediador": "Concertzender", "tipo_mediador": "radio", "capa": "activacion", "tipo": "seleccion", "decision": "curaduria_externa", "relacion_autor": "externo", "pais": "Países Bajos", "fecha": "2019", "procedencia": "descubierto", "fuente": "https://www.concertzender.nl/", "cita": "1/ Night Study 2 – Felipe Otondo"},
+    {"id": "r6", "obras": ["w4"], "mediador": "Sargasso", "tipo_mediador": "sello", "capa": "activacion", "tipo": "seleccion", "decision": "curaduria_externa", "relacion_autor": "externo", "pais": "Reino Unido", "fecha": "2022", "procedencia": "descubierto", "fuente": "https://www.sargasso.com/product/felipe-otondo-mombasa/", "cita": "Sello Británico Sargasso. SCD28085D. 2022"},
+    {"id": "r7", "obras": ["w4"], "mediador": "Fondo de Fomento de la Música Nacional", "tipo_mediador": "fondo", "capa": "ex_ante", "tipo": "seleccion", "decision": "jurado_externo", "relacion_autor": "externo", "pais": "Chile", "fecha": "2021", "procedencia": "descubierto", "fuente": "https://diario.uach.cl/", "cita": "adjudicación de fondo de la música"},
+    {"id": "r8", "obras": ["w4"], "mediador": "Revista Musical Chilena (reseña)", "tipo_mediador": "revista", "capa": "recepcion", "tipo": "seleccion", "decision": "curaduria_externa", "relacion_autor": "externo", "pais": "Chile", "fecha": "2022", "procedencia": "descubierto", "fuente": "https://revistamusicalchilena.uchile.cl/", "cita": "Reseña de Mombasa"},
+    {"id": "r9", "obras": ["w5"], "mediador": "Festival de música electroacústica (crónica RMCH)", "tipo_mediador": "festival", "capa": "activacion", "tipo": "seleccion", "decision": "curaduria_externa", "relacion_autor": "externo", "pais": "Chile", "fecha": "2004", "procedencia": "descubierto", "fuente": "https://revistas.uchile.cl/index.php/RMCH/", "cita": "Showtime, de Felipe Otondo"},
+    {"id": "r10", "obras": ["w6"], "mediador": "Encuentro internacional en Irlanda", "tipo_mediador": "encuentro", "capa": "activacion", "tipo": "seleccion", "decision": "curaduria_externa", "relacion_autor": "externo", "pais": "Irlanda", "fecha": "2022", "procedencia": "descubierto", "fuente": "https://diario.uach.cl/", "cita": "presentó obras del proyecto Soundlapse en encuentro internacional realizado en Irlanda"},
+    {"id": "r11", "obras": ["OC"], "mediador": "Computer Music Journal (Sound Anthology)", "tipo_mediador": "revista", "capa": "activacion", "tipo": "seleccion", "decision": "curaduria_externa", "relacion_autor": "externo", "pais": "Estados Unidos", "fecha": "", "procedencia": "descubierto", "fuente": "https://muse.jhu.edu/article/901012", "cita": "Sound Anthology: Program Notes"},
+    {"id": "r12", "obras": ["OC"], "mediador": "Modlin Center for the Arts", "tipo_mediador": "sala", "capa": "activacion", "tipo": "seleccion", "decision": "curaduria_externa", "relacion_autor": "externo", "pais": "Estados Unidos", "fecha": "", "procedencia": "descubierto", "fuente": "https://audienceaccess.co/bio/MODLIN-118371", "cita": "Felipe Otondo is a sound artist and researcher based in Valdivia, Chile."},
+    {"id": "r13", "obras": ["OC"], "mediador": "Universidad Austral de Chile (Diario UACh)", "tipo_mediador": "universidad", "capa": "presencia", "tipo": "seleccion", "decision": "curaduria_interna", "relacion_autor": "institucion_propia", "pais": "Chile", "fecha": "2022", "procedencia": "descubierto", "fuente": "https://diario.uach.cl/", "cita": "Nota institucional"}
+  ]
+}

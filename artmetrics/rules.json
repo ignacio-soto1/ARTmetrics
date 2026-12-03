@@ -1,0 +1,43 @@
+{
+  "version": "0.1",
+  "capas": {
+    "presencia": false,
+    "ex_ante": true,
+    "activacion": true,
+    "recepcion": true,
+    "derivacion": true
+  },
+  "excluir_relacion": {
+    "propio": true,
+    "unidad_propia": true,
+    "institucion_propia": true,
+    "externo": false
+  },
+  "excluir_decision": {
+    "autoprogramacion": true,
+    "curaduria_interna": true,
+    "mandato": true,
+    "jurado_externo": false,
+    "encargo_externo": false,
+    "curaduria_externa": false,
+    "desconocida": false
+  },
+  "regla_conjunto": true,
+  "obra_completa_lineal": true,
+  "ventana_anios": 5,
+  "anio_referencia": null,
+  "sin_fecha_en_ventana": false,
+  "autonomia_umbral_mediadores": 2,
+  "autonomia_capas": ["recepcion", "derivacion"],
+  "procedencias_contadas": {
+    "verificado": true,
+    "evidencia": true,
+    "descubierto": true,
+    "declarado": true
+  },
+  "busqueda": {
+    "max_busquedas_obras": 8,
+    "max_busquedas_mediaciones": 8,
+    "max_busquedas_obra_completa": 8
+  }
+}

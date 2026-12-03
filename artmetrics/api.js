@@ -1,0 +1,163 @@
+/* Llamadas a la API de Claude desde el navegador, con búsqueda web.
+   La clave se guarda solo en el navegador de quien usa la página (localStorage). */
+(function (root) {
+  'use strict';
+
+  const API_URL = 'https://api.anthropic.com/v1/messages';
+
+  const ESQUEMA_RELACION = `{
+  "obras": ["<id de obra o ids si el acontecimiento abarcó varias obras; usar \\"OC\\" para reconocimientos de toda la trayectoria>"],
+  "conjunto": "<nombre del disco, exposición, libro o programa si el acontecimiento abarcó varias obras; si no, vacío>",
+  "mediador": "<persona, conjunto, institución, festival, sello, jurado o medio que tomó la decisión o realizó la obra>",
+  "tipo_mediador": "<intérprete | conjunto | orquesta | director | curador | museo | galería | festival | sala | sello | editorial | fondo | jurado | crítico | revista | investigador | traductor | compañía | otro>",
+  "capa": "<presencia | ex_ante | activacion | recepcion | derivacion>",
+  "tipo": "<seleccion | realizacion>",
+  "decision": "<jurado_externo | encargo_externo | curaduria_externa | mandato | curaduria_interna | autoprogramacion | desconocida>",
+  "relacion_autor": "<externo | institucion_propia | unidad_propia | propio>",
+  "pais": "<país del mediador o del acontecimiento>",
+  "fecha": "<AAAA o AAAA-MM-DD; vacío si no se sabe>",
+  "fuente": "<URL exacta donde consta>",
+  "cita": "<frase breve de la fuente que respalda la relación, máximo 25 palabras>"
+}`;
+
+  const MARCO = `Usted asiste en la construcción del catálogo de mediaciones de una persona creadora (artes, arquitectura, diseño), según este modelo:
+- Una mediación es una operación de OTRO agente sobre una obra que la transforma o la hace existir de nuevo (Hennion). Circular o figurar no basta.
+- Capas: presencia (publicación, exhibición o difusión por iniciativa propia o de intermediarios; NO es impacto), ex_ante (encargo o fondo concursable decidido por un agente externo antes de la obra), activacion (interpretación, montaje, exhibición curada, programación, edición, adquisición, construcción por otros), recepcion (crítica, estudio académico, premio, enseñanza), derivacion (obras de otros que retoman, adaptan, traducen o citan la obra).
+- tipo "seleccion": curar, programar, editar, financiar, reseñar, premiar. tipo "realizacion": interpretar, montar, traducir, grabar una obra ajena.
+- relacion_autor: "propio" si el mediador es la misma persona o su conjunto, compañía o estudio; "unidad_propia" si pertenece a su departamento o escuela; "institucion_propia" si pertenece a su universidad o institución de trabajo (incluye su editorial universitaria, su sala o teatro universitario y su premio interno); "externo" en otro caso.
+- decision: autoprogramacion si la persona se programa a sí misma; curaduria_interna si decide su propia institución; mandato si la relación es obligación institucional.
+- Notas de prensa sobre la persona, entrevistas, páginas de venta y perfiles en redes son presencia.
+- Roles. La persona puede participar en una obra como autora (compone, escribe, diseña, proyecta, crea la pieza) o como intérprete de una obra ajena o colectiva (actriz o actor, bailarina o bailarín, músico intérprete, cantante, director o directora de escena o de orquesta, coreógrafa o coreógrafo, curadora o curador). Para quien interpreta, la unidad es su interpretación: un montaje, un papel, un concierto, una grabación o una coreografía. Sus mediaciones son las decisiones de otros sobre esa interpretación: un elenco o audición decidido por una dirección o compañía externa, una invitación o programación de un festival o sala, una grabación editada por un sello, una crítica que comenta su desempeño, un premio a la interpretación, una beca o residencia. Cuando la persona se programa a sí misma o actúa en su propia compañía, la decisión es autoprogramación. Que la persona interprete obras ajenas es una mediación de esas obras, no un impacto propio.
+- Intérpretes musicales. La unidad es la interpretación: un recital o programa, una actuación como solista, una grabación, un estreno. Son mediaciones de su trabajo: la invitación como solista de una orquesta o conjunto externo, la selección en un concurso o la obtención de un premio decidido por un jurado externo, la programación en una temporada o festival, la edición de una grabación por un sello o su emisión decidida por una radio, la crítica que comenta su interpretación, y las obras que otros compositores le escriben, le dedican o le confían en estreno (esto último es una derivación de mucho peso). Un recital o un disco con varias obras cuenta como un conjunto: la decisión del festival o del sello vale una vez. Los conciertos con el propio conjunto, en la propia universidad o autoorganizados son autoprogramación o internos.
+- No invente. Registre solo lo que consta en una fuente que usted consultó, con su URL. Si duda de que la fuente se refiera a la misma persona (homónimos), no la incluya.`;
+
+  function extraerJSON(texto) {
+    const bloque = texto.match(/```(?:json)?\s*([\s\S]*?)```/);
+    const candidato = bloque ? bloque[1] : texto;
+    const ini = candidato.search(/[\[{]/);
+    if (ini < 0) throw new Error('La respuesta no contiene JSON');
+    const abre = candidato[ini], cierra = abre === '{' ? '}' : ']';
+    const fin = candidato.lastIndexOf(cierra);
+    return JSON.parse(candidato.slice(ini, fin + 1));
+  }
+
+  async function llamar({ clave, modelo, sistema, usuario, maxBusquedas, alProgreso }) {
+    if (!clave) throw new Error('Falta la clave de la API (sección Configuración).');
+    let mensajes = [{ role: 'user', content: usuario }];
+    const herramientas = maxBusquedas > 0 ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: maxBusquedas }] : undefined;
+    let textoFinal = '';
+    let busquedas = 0;
+    for (let vuelta = 0; vuelta < 6; vuelta++) {
+      const cuerpo = { model: modelo, max_tokens: 16000, system: sistema, messages: mensajes };
+      if (herramientas) cuerpo.tools = herramientas;
+      let resp;
+      try { resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': clave,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify(cuerpo)
+      }); } catch (e) {
+        throw new Error('No se pudo conectar con la API de Claude desde esta página. Si la está viendo dentro de claude.ai, la búsqueda está bloqueada por seguridad: use la versión publicada en GitHub Pages.');
+      }
+      if (!resp.ok) {
+        const t = await resp.text();
+        throw new Error('Error de la API (' + resp.status + '): ' + t.slice(0, 400));
+      }
+      const datos = await resp.json();
+      (datos.content || []).forEach(b => {
+        if (b.type === 'server_tool_use') { busquedas++; if (alProgreso) alProgreso('Buscando: ' + (b.input && b.input.query || '')); }
+      });
+      const textos = (datos.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+      textoFinal += textos;
+      if (datos.stop_reason === 'pause_turn') {
+        mensajes = mensajes.concat([{ role: 'assistant', content: datos.content }]);
+        continue;
+      }
+      break;
+    }
+    return { datos: extraerJSON(textoFinal), busquedas };
+  }
+
+  function describirPerfil(p) {
+    return `Persona: ${p.nombre}
+Variantes del nombre: ${p.variantes || '(ninguna)'}
+Institución: ${p.institucion || '(sin datos)'}; unidad: ${p.unidad || '(sin datos)'}
+Disciplina: ${p.disciplina || '(sin datos)'}; país: ${p.pais || '(sin datos)'}
+Sitio web o catálogo en línea: ${p.sitio || '(ninguno)'}${p.sitio ? ' (úselo como fuente principal del catálogo de obras, pero busque las mediaciones en fuentes externas)' : ''}
+ORCID u otro identificador: ${p.orcid || '(ninguno)'}`;
+  }
+
+  async function buscarObras(cfg, perfil, alProgreso) {
+    const usuario = `${describirPerfil(perfil)}
+
+Tarea: identifique las obras creativas de esta persona y sus interpretaciones (papeles, montajes, conciertos, grabaciones, coreografías en que participa como intérprete), no sus artículos ni libros académicos, salvo que sean creación. Busque en la web, catálogos, sellos, editoriales, festivales, prensa y repositorios.
+Primero verifique la identidad: si hay homónimos, descríbalos para que la persona los descarte.
+Devuelva SOLO un bloque JSON con esta forma:
+{"identidad": "<breve nota sobre la identificación y los homónimos encontrados>",
+ "obras": [{"titulo": "", "anio": "", "tipo": "<composición, obra escénica, exposición, edificio, película, libro de poemas, etc.>", "modo": "<alografica | autografica | construida | audiovisual>", "rol": "<autoria | interpretacion | direccion | coreografia | curaduria | diseno>", "detalle_rol": "<papel, instrumento o función concreta; para interpretaciones, autor de la obra interpretada>", "fuente": "<URL>", "confianza": "<alta | media | baja>"}]}`;
+    return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: cfg.reglas.busqueda.max_busquedas_obras, alProgreso });
+  }
+
+  async function buscarMediaciones(cfg, perfil, obra, todasLasObras, alProgreso) {
+    const lista = todasLasObras.map(o => `${o.id}: ${o.titulo} (${o.anio || 's/f'})`).join('\n');
+    const usuario = `${describirPerfil(perfil)}
+
+Obras confirmadas de la persona (id: título):
+${lista}
+
+Tarea: busque las mediaciones de la obra ${obra.id}: "${obra.titulo}" (${obra.anio || 's/f'}, ${obra.tipo || ''}). Rol de la persona en ella: ${obra.rol || 'autoria'}${obra.detalle_rol ? ' (' + obra.detalle_rol + ')' : ''}. Si el rol es de interpretación, dirección o coreografía, busque las mediaciones de su desempeño en esa obra (elenco o invitación externa, programación, grabación, crítica de su trabajo, premios a la interpretación) y no las de la obra ajena. Incluya encargos, fondos, interpretaciones o montajes por otros, exposiciones curadas, programación en festivales y salas, grabaciones, ediciones, adquisiciones, reseñas, estudios, premios, traducciones y obras derivadas.
+Si un acontecimiento abarcó varias obras de la lista (un disco, una exposición, un libro, un concierto monográfico), indique todos los ids en "obras" y el nombre en "conjunto".
+Registre también las relaciones de presencia y las internas que encuentre, clasificadas como tales: el sistema decide después cuáles cuentan.
+Devuelva SOLO un bloque JSON: {"relaciones": [${ESQUEMA_RELACION}]}`;
+    return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: cfg.reglas.busqueda.max_busquedas_mediaciones, alProgreso });
+  }
+
+  async function buscarObraCompleta(cfg, perfil, todasLasObras, alProgreso) {
+    const lista = todasLasObras.map(o => `${o.id}: ${o.titulo} (${o.anio || 's/f'})`).join('\n');
+    const usuario = `${describirPerfil(perfil)}
+
+Obras confirmadas (id: título):
+${lista}
+
+Tarea: busque los reconocimientos que se refieren a la trayectoria o a la obra en su conjunto, sin una obra específica: premios de trayectoria, membresías por elección en academias, estudios monográficos, tesis sobre su obra, retrospectivas, adquisiciones de archivos, catálogos razonados, homenajes. Use "OC" en "obras". Si un reconocimiento corresponde a una obra de la lista, use su id.
+Devuelva SOLO un bloque JSON: {"relaciones": [${ESQUEMA_RELACION}]}`;
+    return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: cfg.reglas.busqueda.max_busquedas_obra_completa, alProgreso });
+  }
+
+  async function analizarEvidencia(cfg, perfil, todasLasObras, texto, urlOrigen) {
+    const lista = todasLasObras.map(o => `${o.id}: ${o.titulo} (${o.anio || 's/f'})`).join('\n');
+    const usuario = `${describirPerfil(perfil)}
+
+Obras confirmadas (id: título):
+${lista}
+
+La persona aportó el siguiente documento como evidencia (programa de mano, recorte, acta, catálogo)${urlOrigen ? ', procedente de ' + urlOrigen : ''}:
+"""
+${texto.slice(0, 30000)}
+"""
+Tarea: extraiga del documento las mediaciones de obras de la lista. Use en "fuente" el texto "evidencia aportada"${urlOrigen ? ' o la URL indicada' : ''}.
+Devuelva SOLO un bloque JSON: {"relaciones": [${ESQUEMA_RELACION}]}`;
+    return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: 0 });
+  }
+
+  async function buscarPersonas(cfg, consulta, alProgreso) {
+    const usuario = `Búsqueda de personas creadoras (artes, arquitectura, diseño, interpretación).
+Apellidos: ${consulta.apellidos || '(sin dato)'}
+Nombre: ${consulta.nombre || '(sin dato)'}
+Institución: ${consulta.institucion || '(sin dato)'}
+Sitio web o catálogo en línea: ${consulta.sitio || '(sin dato)'}${consulta.sitio ? ' (identifique a quién pertenece este sitio o catálogo y use su contenido como fuente principal)' : ''}
+${consulta.exacta ? 'Devuelva solo personas cuyo nombre coincida exactamente.' : 'Incluya variantes del nombre y homónimos posibles.'}
+
+Tarea: identifique las personas reales que corresponden a esta búsqueda y distinga los homónimos. Para cada una, indique lo que permite reconocerla.
+Devuelva SOLO un bloque JSON: {"personas": [{"nombre": "", "variantes": "", "institucion": "", "unidad": "", "ciudad": "", "pais": "", "disciplina": "", "roles": "<autoria, interpretacion, direccion, etc.>", "descripcion": "<una línea que la distinga de homónimos>", "orcid": "", "sitio": "<sitio personal o catálogo de obras, si existe>", "fuente": "<URL>"}]}`;
+    return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: Math.min(6, cfg.reglas.busqueda.max_busquedas_obras), alProgreso });
+  }
+
+  const Api = { buscarPersonas, buscarObras, buscarMediaciones, buscarObraCompleta, analizarEvidencia, extraerJSON };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Api;
+  else root.Api = Api;
+})(typeof window !== 'undefined' ? window : globalThis);

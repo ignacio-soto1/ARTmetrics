@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artmetrics · perfil de impacto de la creación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="barra">
+  <a class="marca" href="#perfil">Artmetrics</a>
+  <form id="formBusqueda" class="busqueda" role="search">
+    <label for="busquedaNombre" class="oculto">Buscar persona creadora</label>
+    <input id="busquedaNombre" placeholder="Apellido de la persona creadora" autocomplete="off">
+    <button type="submit">Buscar</button>
+  </form>
+  <nav class="enlaces">
+    <a href="#buscar" data-vista="buscar">Buscar</a>
+    <a href="#perfil" data-vista="perfil">Perfil</a>
+    <a href="#reglas" data-vista="reglas">Reglas</a>
+    <a href="#config" data-vista="config">Configuración</a>
+  </nav>
+</header>
+
+<div id="estado" class="estado" role="status" aria-live="polite"></div>
+
+<main>
+  <!-- Vista búsqueda de personas -->
+  <div id="vista-buscar" class="vista" hidden>
+    <section class="hoja ancha">
+      <h1>Búsqueda de personas creadoras</h1>
+      <div class="lista-pestanas" role="tablist">
+        <button role="tab" data-btab="nombre" aria-selected="true">Por nombre</button>
+        <button role="tab" data-btab="sitio" aria-selected="false">Por sitio web o catálogo</button>
+      </div>
+      <form id="formAutor" class="form-autor">
+        <div class="campos-autor" data-bpanel="nombre">
+          <label>Apellidos<input id="bApellidos" autocomplete="off" placeholder="Por ejemplo, Ābols"></label>
+          <label>Nombre<input id="bNombre" autocomplete="off" placeholder="Por ejemplo, Armands"></label>
+          <label class="doble">Institución<input id="bInstitucion" autocomplete="off" placeholder="Opcional"></label>
+        </div>
+        <div class="campos-autor" data-bpanel="sitio" hidden>
+          <label class="doble">Sitio web o catálogo en línea<input id="bSitio" type="url" autocomplete="off" placeholder="https://… (sitio personal, catálogo de obras, editorial, Bandcamp, IMSLP)"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="bExacta"> Mostrar solo coincidencias exactas</label>
+        <div class="fila-botones">
+          <button type="submit">Buscar en los perfiles</button>
+          <button type="button" id="bWeb" class="sec">Buscar en la web</button>
+        </div>
+      </form>
+      <div id="resultadosLocales"></div>
+      <div id="resultadosWeb"></div>
+    </section>
+  </div>
+
+  <!-- Vista perfil -->
+  <div id="vista-perfil" class="vista">
+    <section class="cabecera">
+      <div class="identidad">
+        <h1 id="nombrePersona">Busque a una persona creadora</h1>
+        <p id="afiliacion" class="afiliacion"></p>
+        <p id="disciplina" class="disciplina"></p>
+      </div>
+      <div class="cab-acciones">
+        <button id="sugerirObras">Sugerir obras</button>
+        <button id="buscarTodas" class="sec">Buscar mediaciones</button>
+        <button id="editarPerfil" class="sec" aria-expanded="false" aria-controls="formPerfil">Editar perfil</button>
+      </div>
+      <form id="formPerfil" class="form-perfil" hidden>
+        <label>Nombre<input data-perfil="nombre"></label>
+        <label>Variantes del nombre<input data-perfil="variantes" placeholder="Nombre artístico, iniciales, apellidos compuestos"></label>
+        <label>Institución<input data-perfil="institucion"></label>
+        <label>Unidad<input data-perfil="unidad" placeholder="Departamento, escuela o instituto"></label>
+        <label>Disciplina<input data-perfil="disciplina"></label>
+        <label>País<input data-perfil="pais"></label>
+        <label>Sitio web o catálogo en línea<input data-perfil="sitio" type="url" placeholder="https://"></label>
+        <label>ORCID u otro identificador<input data-perfil="orcid"></label>
+        <p class="nota">La institución y la unidad deciden qué mediaciones son internas y no cuentan.</p>
+      </form>
+    </section>
+
+    <section class="resumen">
+      <div class="metricas" id="metricas"></div>
+      <figure class="tendencia">
+        <figcaption>Mediaciones válidas por año</figcaption>
+        <div id="grafico"></div>
+      </figure>
+    </section>
+
+    <section class="pestanas">
+      <div class="lista-pestanas" role="tablist">
+        <button role="tab" data-tab="obras" aria-selected="true">Obras e interpretaciones <span id="cuentaObras"></span></button>
+        <button role="tab" data-tab="mediaciones" aria-selected="false">Mediaciones <span id="cuentaRel"></span></button>
+        <button role="tab" data-tab="perfil-desc" aria-selected="false">Perfil descriptivo</button>
+        <button role="tab" data-tab="evidencia" aria-selected="false">Aportar evidencia</button>
+      </div>
+
+      <div class="panel" data-panel="obras" role="tabpanel">
+        <div class="panel-barra">
+          <p class="nota" id="identidad"></p>
+          <button id="agregarObra" class="sec">Agregar obra</button>
+        </div>
+        <ol id="listaObras" class="obras"></ol>
+      </div>
+
+      <div class="panel" data-panel="mediaciones" role="tabpanel" hidden>
+        <div class="panel-barra">
+          <div class="filtros" role="group" aria-label="Filtrar mediaciones">
+            <button class="filtro" data-filtro="todas" aria-pressed="true">Todas</button>
+            <button class="filtro" data-filtro="cuentan" aria-pressed="false">Cuentan</button>
+            <button class="filtro" data-filtro="no" aria-pressed="false">No cuentan</button>
+          </div>
+          <div>
+            <button id="buscarOC" class="sec">Buscar reconocimientos de trayectoria</button>
+            <button id="agregarRelacion" class="sec">Agregar mediación</button>
+          </div>
+        </div>
+        <div id="listaRelaciones"></div>
+      </div>
+
+      <div class="panel" data-panel="perfil-desc" role="tabpanel" hidden>
+        <div id="perfilDescriptivo"></div>
+      </div>
+
+      <div class="panel" data-panel="evidencia" role="tabpanel" hidden>
+        <p class="nota">Pegue el texto de un programa de mano, un recorte de prensa o un acta. Las mediaciones que se extraigan quedan con procedencia «evidencia».</p>
+        <label>Referencia del documento<input id="evidenciaUrl" placeholder="URL o descripción, opcional"></label>
+        <label>Texto<textarea id="evidenciaTexto" rows="8"></textarea></label>
+        <button id="analizarEvidencia">Analizar evidencia</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Vista reglas -->
+  <div id="vista-reglas" class="vista" hidden>
+    <section class="hoja">
+      <h1>Reglas de cálculo</h1>
+      <p class="nota">Los cambios se aplican al instante y quedan en este navegador. Para fijarlos como reglas del sitio, exporte <code>rules.json</code> y reemplace el archivo del repositorio.</p>
+      <div id="panelReglas"></div>
+      <div class="fila-botones">
+        <button id="exportarReglas" class="sec">Exportar rules.json</button>
+        <button id="restablecerReglas" class="sec">Restablecer reglas del sitio</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Vista configuración -->
+  <div id="vista-config" class="vista" hidden>
+    <section class="hoja">
+      <h1>Configuración</h1>
+      <p class="nota" id="avisoVista"></p>
+      <p class="nota">Las búsquedas usan la API de Claude con búsqueda web, llamada desde este navegador. La clave queda guardada solo aquí. Cada búsqueda tiene costo en su cuenta de la API.</p>
+      <div class="campos">
+        <label>Clave de la API de Anthropic<input id="clave" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
+        <label>Modelo
+          <select id="modelo">
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5, recomendado</option>
+            <option value="claude-opus-5-5">Claude Opus 5.5, más preciso y más costoso</option>
+            <option value="claude-haiku-5-5">Claude Haiku 5.5, más rápido y menos preciso</option>
+          </select>
+        </label>
+      </div>
+      <div class="fila-botones">
+        <button id="guardarClave">Guardar configuración</button>
+        <button id="borrarClave" class="sec">Borrar clave</button>
+      </div>
+      <h2>Datos del perfil</h2>
+      <div class="fila-botones">
+        <button id="nuevo" class="sec">Nuevo perfil</button>
+        <select id="ejemplo" aria-label="Perfil de ejemplo" style="width:auto"><option value="ejemplo-otondo.json">Felipe Otondo, composición</option><option value="ejemplo-abols.json">Armands Ābols, interpretación</option></select>
+        <button id="cargarEjemplo" class="sec">Cargar ejemplo</button>
+        <button id="exportarJSON" class="sec">Exportar perfil</button>
+        <label class="boton sec">Importar perfil<input id="importarJSON" type="file" accept=".json,application/json" hidden></label>
+        <button id="exportarCSV" class="sec">Exportar mediaciones en CSV</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>Prototipo de investigación. Los indicadores informan el juicio de pares y no lo sustituyen.</footer>
+
+<script src="engine.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
