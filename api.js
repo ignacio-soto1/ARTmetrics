@@ -50,13 +50,14 @@
       d.className = 'manual';
       d.innerHTML = `<h2>Búsqueda manual</h2>
         <ol>
-          <li>Copie la instrucción y péguela en un chat nuevo de Claude con búsqueda web activada.</li>
-          <li>Cuando Claude responda, copie la respuesta completa y péguela abajo.</li>
+          <li>Copie la instrucción y péguela en un chat nuevo de Claude o de Kimi, con la búsqueda web activada.</li>
+          <li>Cuando el asistente responda, copie la respuesta completa y péguela abajo.</li>
         </ol>
         <textarea class="instruccion" rows="6" readonly></textarea>
         <div class="fila-botones"><button type="button" data-a="copiar">Copiar instrucción</button>
-          <a class="boton sec" href="https://claude.ai/new" target="_blank" rel="noopener">Abrir Claude</a></div>
-        <label>Respuesta de Claude<textarea class="respuesta" rows="8" placeholder="Pegue aquí la respuesta, con el bloque JSON"></textarea></label>
+          <a class="boton sec" href="https://claude.ai/new" target="_blank" rel="noopener">Abrir Claude</a>
+          <a class="boton sec" href="https://www.kimi.com/" target="_blank" rel="noopener">Abrir Kimi</a></div>
+        <label>Respuesta del asistente<textarea class="respuesta" rows="8" placeholder="Pegue aquí la respuesta, con el bloque JSON"></textarea></label>
         <p class="nota error-manual" hidden></p>
         <div class="fila-botones"><button type="button" data-a="procesar">Procesar respuesta</button>
           <button type="button" class="sec" data-a="cancelar">Cancelar</button></div>`;
@@ -73,7 +74,7 @@
         if (a.dataset.a === 'procesar') {
           const r = d.querySelector('.respuesta').value;
           try { const datos = extraerJSON(r); cerrar(); resolve({ datos, busquedas: 0 }); }
-          catch (e) { const p = d.querySelector('.error-manual'); p.hidden = false; p.textContent = 'No encontré un bloque JSON válido en la respuesta. Pídale a Claude que entregue solo el bloque JSON y péguelo de nuevo.'; }
+          catch (e) { const p = d.querySelector('.error-manual'); p.hidden = false; p.textContent = 'No encontré un bloque JSON válido en la respuesta. Pídale al asistente que entregue solo el bloque JSON y péguelo de nuevo.'; }
         }
       });
       d.addEventListener('cancel', ev => { ev.preventDefault(); });
