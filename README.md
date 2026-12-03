@@ -25,7 +25,7 @@ La búsqueda usa la API de Claude con la herramienta de búsqueda web, llamada d
 
 1. Suba estos archivos a la raíz de un repositorio público llamado `artmetrics`.
 2. En el repositorio: Settings → Pages → Build and deployment → Source: «Deploy from a branch»; rama `main`, carpeta `/ (root)`.
-3. La página queda en `https://<usuario>.github.io/artmetrics/`.
+3. La página queda en `https://ignacio-soto1.github.io/ARTmetrics/`.
 
 Para probar en local: `python3 -m http.server` en esta carpeta y abrir `http://localhost:8000`.
 
