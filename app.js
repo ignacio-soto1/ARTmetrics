@@ -87,6 +87,7 @@
     const vistas = ['buscar', 'perfil', 'reglas', 'config'];
     const vista = vistas.includes(v) ? v : (estado.perfil.nombre ? 'perfil' : 'buscar');
     vistas.forEach(x => { $('#vista-' + x).hidden = x !== vista; });
+    if (vista === 'config') $('#ultimaRespuesta').value = leer('artmetrics.ultimaRespuesta') || '(todavía no hay respuestas)';
     $$('.enlaces a').forEach(a => a.toggleAttribute('aria-current', a.dataset.vista === vista));
     $$('.enlaces a').forEach(a => { if (a.dataset.vista === vista) a.setAttribute('aria-current', 'page'); });
   }
@@ -318,9 +319,12 @@
   /* ---------- Integración de respuestas ---------- */
   function siguienteIdObra() { let n = estado.obras.length + 1; while (estado.obras.some(o => o.id === 'w' + n)) n++; return 'w' + n; }
   function integrarObras(datos) {
-    if (datos.identidad) estado.identidad = datos.identidad;
+    if (datos.identidad && !estado.identidad) estado.identidad = datos.identidad;
     let nuevas = 0;
-    (datos.obras || []).forEach(o => {
+    const lista = datos.obras || datos.works || datos.catalogo || datos.obras_sugeridas || [];
+    lista.forEach(o0 => {
+      const o = Object.assign({}, o0, { titulo: o0.titulo || o0.title || o0.nombre || o0.obra || '', anio: o0.anio || o0['año'] || o0.year || o0.fecha || '' });
+      o.anio = String(o.anio || '');
       if (!o.titulo || estado.obras.some(x => Engine.norm(x.titulo) === Engine.norm(o.titulo))) return;
       estado.obras.push({ id: siguienteIdObra(), titulo: o.titulo, anio: o.anio || '', tipo: o.tipo || '', modo: MODOS.includes(o.modo) ? o.modo : 'alografica', rol: ROLES.includes(o.rol) ? o.rol : 'autoria', detalle_rol: o.detalle_rol || '', fuente: o.fuente || '', confianza: o.confianza || '', confirmada: o.confianza !== 'baja' });
       nuevas++;
@@ -331,7 +335,7 @@
   function integrarRelaciones(datos, procedencia) {
     const ids = new Set(estado.obras.map(o => o.id).concat(['OC']));
     let nuevas = 0;
-    (datos.relaciones || []).forEach(r => {
+    (datos.relaciones || datos.mediaciones || datos.relations || []).forEach(r => {
       const obras = (Array.isArray(r.obras) ? r.obras : [r.obras]).filter(id => ids.has(id));
       if (!obras.length || !r.mediador) return;
       const nueva = {
@@ -405,7 +409,9 @@
     if (!estado.perfil.nombre) { aviso('Escriba primero un nombre en la búsqueda o en «Editar perfil».', true); return; }
     tarea('Sugiriendo obras', async prog => {
       const { datos, busquedas } = await Api.buscarObras(cfg(), estado.perfil, prog);
-      prog(`${integrarObras(datos)} obras nuevas en ${busquedas} búsquedas`);
+      const n = integrarObras(datos);
+      if (!n) throw new Error('El asistente respondió, pero no reconocí obras nuevas en su respuesta. Puede revisarla en Configuración, «Última respuesta del asistente», o agregar las obras a mano.');
+      prog(`${n} obras nuevas en ${busquedas} búsquedas`);
       abrirPestana('obras');
     });
   }
@@ -469,7 +475,7 @@
     });
     $('#buscarTodas').onclick = () => {
       const conf = estado.obras.filter(x => x.confirmada !== false);
-      if (!conf.length) { aviso('No hay obras confirmadas. Use «Sugerir obras» o agregue obras a mano.', true); return; }
+      if (!conf.length) { aviso('Primero hay que tener obras: use «Sugerir obras» o «Agregar obra». Las mediaciones se buscan obra por obra.', true); abrirPestana('obras'); return; }
       tarea('Buscando mediaciones', async prog => {
         let total = 0;
         for (let i = 0; i < conf.length; i++) {

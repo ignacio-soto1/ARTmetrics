@@ -92,7 +92,7 @@ button:disabled { opacity: .45; cursor: progress; }
 .metrica .etq { font-size: .88rem; color: var(--pizarra); margin-top: .35rem; }
 .metrica .det { font-size: .8rem; color: var(--pizarra); }
 .metrica.principal .valor { color: var(--fiordo); }
-.metricas .pie { grid-column: 1 / -1; padding: .7rem 1.3rem; font-size: .82rem; color: var(--pizarra); border-top: 1px solid var(--linea); background: #fafbf9; }
+.metricas .pie { grid-column: 1 / -1; padding: .7rem 1.3rem; font-size: .82rem; color: var(--pizarra); border-top: 1px solid var(--linea); background: var(--nieve); }
 .tendencia { margin: 0; background: var(--abedul); border: 1px solid var(--linea); border-radius: var(--r); padding: 1rem 1.3rem; }
 .tendencia figcaption { font-weight: 500; margin-bottom: .5rem; }
 .tendencia svg { width: 100%; height: auto; display: block; }
@@ -113,7 +113,7 @@ button:disabled { opacity: .45; cursor: progress; }
 .obras { list-style: none; margin: 0; padding: 0; background: var(--abedul); border: 1px solid var(--linea); border-radius: var(--r); }
 .obra { display: grid; grid-template-columns: 1fr 7.5rem; gap: 1rem; padding: 1rem 1.3rem; border-bottom: 1px solid var(--linea); }
 .obra:last-child { border-bottom: 0; }
-.obra.descartada { background: #fafbf9; }
+.obra.descartada { background: var(--nieve); }
 .obra.descartada .titulo { color: var(--pizarra); text-decoration: line-through; text-decoration-color: var(--linea); }
 .obra .titulo { font-size: 1.08rem; font-weight: 500; color: var(--fiordo); border: 0; padding: 0; background: transparent; }
 .obra .titulo:focus { box-shadow: none; border-bottom: 1px solid var(--fiordo); border-radius: 0; }

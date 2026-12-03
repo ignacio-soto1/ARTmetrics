@@ -31,14 +31,36 @@
 - Intérpretes musicales. La unidad es la interpretación: un recital o programa, una actuación como solista, una grabación, un estreno. Son mediaciones de su trabajo: la invitación como solista de una orquesta o conjunto externo, la selección en un concurso o la obtención de un premio decidido por un jurado externo, la programación en una temporada o festival, la edición de una grabación por un sello o su emisión decidida por una radio, la crítica que comenta su interpretación, y las obras que otros compositores le escriben, le dedican o le confían en estreno (esto último es una derivación de mucho peso). Un recital o un disco con varias obras cuenta como un conjunto: la decisión del festival o del sello vale una vez. Los conciertos con el propio conjunto, en la propia universidad o autoorganizados son autoprogramación o internos.
 - No invente. Registre solo lo que consta en una fuente que usted consultó, con su URL. Si duda de que la fuente se refiera a la misma persona (homónimos), no la incluya.`;
 
+  let ultimaRespuesta = '';
   function extraerJSON(texto) {
-    const bloque = texto.match(/```(?:json)?\s*([\s\S]*?)```/);
-    const candidato = bloque ? bloque[1] : texto;
-    const ini = candidato.search(/[\[{]/);
-    if (ini < 0) throw new Error('La respuesta no contiene JSON');
-    const abre = candidato[ini], cierra = abre === '{' ? '}' : ']';
-    const fin = candidato.lastIndexOf(cierra);
-    return JSON.parse(candidato.slice(ini, fin + 1));
+    ultimaRespuesta = texto || '';
+    try { localStorage.setItem('artmetrics.ultimaRespuesta', ultimaRespuesta.slice(0, 60000)); } catch (e) { /* */ }
+    const limpio = String(texto || '').replace(/\[\d+(?:,\s*\d+)*\]/g, '');
+    const candidatos = [];
+    const re = /```(?:json|JSON)?\s*([\s\S]*?)```/g; let m;
+    while ((m = re.exec(limpio))) candidatos.push(m[1]);
+    candidatos.push(limpio);
+    const intentos = [];
+    for (const c of candidatos) {
+      const ordenados = ['{', '['].sort((x, y) => { const ix = c.indexOf(x), iy = c.indexOf(y); return (ix < 0 ? 1e9 : ix) - (iy < 0 ? 1e9 : iy); });
+      for (const abre of ordenados) {
+        const cierra = abre === '{' ? '}' : ']';
+        let ini = c.indexOf(abre);
+        while (ini >= 0) {
+          let fin = c.lastIndexOf(cierra);
+          while (fin > ini) {
+            try { intentos.push(JSON.parse(c.slice(ini, fin + 1))); break; } catch (e) { fin = c.lastIndexOf(cierra, fin - 1); }
+          }
+          if (intentos.length) break;
+          ini = c.indexOf(abre, ini + 1);
+        }
+        if (intentos.length) break;
+      }
+      if (intentos.length) break;
+    }
+    if (!intentos.length) throw new Error('La respuesta no contiene datos legibles. Puede verla en Configuración, «Última respuesta del asistente».');
+    const d = intentos[0];
+    return Array.isArray(d) ? { obras: d, relaciones: d, personas: d } : d;
   }
 
   /* Modo manual: la instrucción se copia a claude.ai (u otro asistente con búsqueda web)
