@@ -222,3 +222,5 @@ dialog.manual ol { padding-left: 1.2rem; margin: .4rem 0 1rem; }
 dialog.manual textarea { margin: .4rem 0; font-size: .85rem; }
 dialog.manual .error-manual { color: var(--arandano); }
 .boton { text-decoration: none; }
+
+.rel .cita.duda { color: var(--arandano); }

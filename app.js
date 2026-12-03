@@ -232,6 +232,7 @@
           <label>Fuente<input data-r="fuente" value="${esc(r.fuente)}" placeholder="URL"></label>
         </div></details>
         ${r.cita ? `<p class="cita">«${esc(r.cita)}»</p>` : ''}
+        ${r.confianza === 'baja' || r.nota ? `<p class="cita duda">${r.confianza === 'baja' ? 'Confianza baja. ' : ''}${esc(r.nota)}</p>` : ''}
         <div class="pie">
           <span>${r.fuente && /^https?:/.test(r.fuente) ? `<a href="${esc(r.fuente)}" target="_blank" rel="noopener">Abrir fuente</a>` : ''}</span>
           <span><button class="texto" data-accion="ciclo" title="Alterna entre decisión automática, incluir y excluir">${manual}</button>
@@ -343,7 +344,7 @@
         capa: CAPAS.includes(r.capa) ? r.capa : 'presencia', tipo: TIPOS.includes(r.tipo) ? r.tipo : 'seleccion',
         decision: DECISIONES.includes(r.decision) ? r.decision : 'desconocida',
         relacion_autor: RELACIONES.includes(r.relacion_autor) ? r.relacion_autor : 'externo',
-        pais: r.pais || '', fecha: r.fecha || '', procedencia, fuente: r.fuente || '', cita: r.cita || '', incluir: null
+        pais: r.pais || '', fecha: r.fecha || '', procedencia, fuente: r.fuente || '', cita: r.cita || '', confianza: r.confianza || '', nota: r.nota || '', incluir: null
       };
       if (estado.relaciones.some(x => claveRel(x) === claveRel(nueva))) return;
       estado.relaciones.push(nueva); nuevas++;
@@ -471,7 +472,10 @@
       }
       if (b.dataset.accion === 'buscarObra') tarea(`Buscando mediaciones de «${obra.titulo}»`, async prog => {
         const { datos, busquedas } = await Api.buscarMediaciones(cfg(), estado.perfil, obra, estado.obras.filter(x => x.confirmada !== false), prog);
-        prog(`${integrarRelaciones(datos, 'descubierto')} relaciones nuevas en ${busquedas} búsquedas`);
+        const n = integrarRelaciones(datos, 'descubierto');
+        const hechas = (datos.busquedas_realizadas || []).length;
+        if (!n) throw new Error(`No se encontraron mediaciones para «${obra.titulo}»${hechas ? ` tras ${hechas} búsquedas declaradas` : ''}. Verifique que el asistente tenga la búsqueda web activada; si la tenía, la obra quizá no deja rastro en la web abierta y conviene aportar evidencia (programas de mano, reseñas).`);
+        prog(`${n} relaciones nuevas en ${busquedas || hechas} búsquedas`);
       });
     });
     $('#buscarTodas').onclick = () => {

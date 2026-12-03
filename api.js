@@ -17,7 +17,9 @@
   "pais": "<país del mediador o del acontecimiento>",
   "fecha": "<AAAA o AAAA-MM-DD; vacío si no se sabe>",
   "fuente": "<URL exacta donde consta>",
-  "cita": "<frase breve de la fuente que respalda la relación, máximo 25 palabras>"
+  "cita": "<frase breve de la fuente que respalda la relación, máximo 25 palabras>",
+  "confianza": "<alta | media | baja>",
+  "nota": "<duda o aclaración, si la hay>"
 }`;
 
   const MARCO = `Usted asiste en la construcción del catálogo de mediaciones de una persona creadora (artes, arquitectura, diseño), según este modelo:
@@ -29,7 +31,8 @@
 - Notas de prensa sobre la persona, entrevistas, páginas de venta y perfiles en redes son presencia.
 - Roles. La persona puede participar en una obra como autora (compone, escribe, diseña, proyecta, crea la pieza) o como intérprete de una obra ajena o colectiva (actriz o actor, bailarina o bailarín, músico intérprete, cantante, director o directora de escena o de orquesta, coreógrafa o coreógrafo, curadora o curador). Para quien interpreta, la unidad es su interpretación: un montaje, un papel, un concierto, una grabación o una coreografía. Sus mediaciones son las decisiones de otros sobre esa interpretación: un elenco o audición decidido por una dirección o compañía externa, una invitación o programación de un festival o sala, una grabación editada por un sello, una crítica que comenta su desempeño, un premio a la interpretación, una beca o residencia. Cuando la persona se programa a sí misma o actúa en su propia compañía, la decisión es autoprogramación. Que la persona interprete obras ajenas es una mediación de esas obras, no un impacto propio.
 - Intérpretes musicales. La unidad es la interpretación: un recital o programa, una actuación como solista, una grabación, un estreno. Son mediaciones de su trabajo: la invitación como solista de una orquesta o conjunto externo, la selección en un concurso o la obtención de un premio decidido por un jurado externo, la programación en una temporada o festival, la edición de una grabación por un sello o su emisión decidida por una radio, la crítica que comenta su interpretación, y las obras que otros compositores le escriben, le dedican o le confían en estreno (esto último es una derivación de mucho peso). Un recital o un disco con varias obras cuenta como un conjunto: la decisión del festival o del sello vale una vez. Los conciertos con el propio conjunto, en la propia universidad o autoorganizados son autoprogramación o internos.
-- No invente. Registre solo lo que consta en una fuente que usted consultó, con su URL. Si duda de que la fuente se refiera a la misma persona (homónimos), no la incluya.`;
+- No invente. Registre solo lo que consta en una fuente que usted consultó, con su URL. Si duda de que la fuente se refiera a la misma persona o a la misma obra, inclúyala igual con "confianza": "baja" y explique la duda en "nota": la persona revisará cada relación.
+- Haga varias búsquedas antes de concluir que no hay resultados: combine el título de la obra con el apellido, pruebe variantes del título y del nombre, y busque en fuentes especializadas (programas de conciertos y festivales, temporadas de orquestas y teatros, catálogos de sellos y editoriales, Revista Musical Chilena y otras revistas, prensa cultural, repositorios universitarios, YouTube y Bandcamp de conjuntos, bases como MusicBrainz o Discogs). Una lista vacía solo es aceptable después de al menos cinco búsquedas distintas, que debe listar en "busquedas_realizadas".`;
 
   let ultimaRespuesta = '';
   function extraerJSON(texto) {
@@ -216,8 +219,8 @@ ${lista}
 Tarea: busque las mediaciones de la obra ${obra.id}: "${obra.titulo}" (${obra.anio || 's/f'}, ${obra.tipo || ''}). Rol de la persona en ella: ${obra.rol || 'autoria'}${obra.detalle_rol ? ' (' + obra.detalle_rol + ')' : ''}. Si el rol es de interpretación, dirección o coreografía, busque las mediaciones de su desempeño en esa obra (elenco o invitación externa, programación, grabación, crítica de su trabajo, premios a la interpretación) y no las de la obra ajena. Incluya encargos, fondos, interpretaciones o montajes por otros, exposiciones curadas, programación en festivales y salas, grabaciones, ediciones, adquisiciones, reseñas, estudios, premios, traducciones y obras derivadas.
 Si un acontecimiento abarcó varias obras de la lista (un disco, una exposición, un libro, un concierto monográfico), indique todos los ids en "obras" y el nombre en "conjunto".
 Registre también las relaciones de presencia y las internas que encuentre, clasificadas como tales: el sistema decide después cuáles cuentan.
-Devuelva SOLO un bloque JSON: {"relaciones": [${ESQUEMA_RELACION}]}`;
-    return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: cfg.reglas.busqueda.max_busquedas_mediaciones, alProgreso });
+Devuelva SOLO un bloque JSON: {"busquedas_realizadas": ["<consulta 1>", "<consulta 2>", "..."], "relaciones": [${ESQUEMA_RELACION}]}`;
+    return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: Math.max(5, cfg.reglas.busqueda.max_busquedas_mediaciones), alProgreso });
   }
 
   async function buscarObraCompleta(cfg, perfil, todasLasObras, alProgreso) {
