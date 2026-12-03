@@ -224,6 +224,24 @@ Devuelva SOLO un bloque JSON: {"busquedas_realizadas": ["<consulta 1>", "<consul
     return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: Math.max(5, cfg.reglas.busqueda.max_busquedas_mediaciones), alProgreso });
   }
 
+  async function buscarMediacionesLote(cfg, perfil, lote, todasLasObras, alProgreso) {
+    const lista = todasLasObras.map(o => `${o.id}: ${o.titulo} (${o.anio || 's/f'})`).join('\n');
+    const objetivo = lote.map(o => `- ${o.id}: "${o.titulo}" (${o.anio || 's/f'}, ${o.tipo || ''}; rol de la persona: ${o.rol || 'autoria'}${o.detalle_rol ? ', ' + o.detalle_rol : ''})`).join('\n');
+    const usuario = `${describirPerfil(perfil)}
+
+Obras confirmadas de la persona (id: título):
+${lista}
+
+Tarea: busque en la web las mediaciones de cada una de estas ${lote.length} obras, una por una:
+${objetivo}
+
+Para cada obra haga al menos dos búsquedas (título con apellido, y título con palabras como estreno, interpretación, concierto, festival, grabación, reseña o premio). Incluya encargos, fondos, interpretaciones o montajes por otros, programación en festivales y salas, grabaciones, ediciones, adquisiciones, reseñas, estudios, premios, traducciones y obras derivadas. Si el rol es de interpretación, dirección o coreografía, busque las mediaciones de su desempeño.
+En "obras" use SIEMPRE los ids de la lista (por ejemplo "${lote[0].id}"). Si un acontecimiento abarcó varias obras (un disco, una exposición, un concierto monográfico), ponga todos sus ids y el nombre en "conjunto".
+Registre también las relaciones de presencia y las internas, clasificadas como tales: el sistema decide después cuáles cuentan.
+Devuelva SOLO un bloque JSON: {"busquedas_realizadas": ["<consulta>", "..."], "relaciones": [${ESQUEMA_RELACION}]}`;
+    return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: Math.max(8, cfg.reglas.busqueda.max_busquedas_mediaciones), alProgreso });
+  }
+
   async function buscarObraCompleta(cfg, perfil, todasLasObras, alProgreso) {
     const lista = todasLasObras.map(o => `${o.id}: ${o.titulo} (${o.anio || 's/f'})`).join('\n');
     const usuario = `${describirPerfil(perfil)}
@@ -266,7 +284,7 @@ Devuelva SOLO un bloque JSON: {"personas": [{"nombre": "", "variantes": "", "ins
     return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: Math.min(6, cfg.reglas.busqueda.max_busquedas_obras), alProgreso });
   }
 
-  const Api = { modelosGemini, buscarPersonas, buscarObras, buscarMediaciones, buscarObraCompleta, analizarEvidencia, extraerJSON };
+  const Api = { buscarMediacionesLote, modelosGemini, buscarPersonas, buscarObras, buscarMediaciones, buscarObraCompleta, analizarEvidencia, extraerJSON };
   if (typeof module !== 'undefined' && module.exports) module.exports = Api;
   else root.Api = Api;
 })(typeof window !== 'undefined' ? window : globalThis);

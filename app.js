@@ -496,25 +496,32 @@
     $('#buscarTodas').onclick = () => {
       const conf = estado.obras.filter(x => x.confirmada !== false);
       if (!conf.length) { aviso('Primero hay que tener obras: use «Sugerir obras» o «Agregar obra». Las mediaciones se buscan obra por obra.', true); abrirPestana('obras'); return; }
+      const modo = $('#modo').value;
+      const tam = modo === 'api' ? 1 : 6;
+      const lotes = []; for (let i = 0; i < conf.length; i += tam) lotes.push(conf.slice(i, i + tam));
       tarea('Buscando mediaciones', async prog => {
         let total = 0, sinResultado = 0, previo = '';
-        for (let i = 0; i < conf.length; i++) {
-          prog(`obra ${i + 1} de ${conf.length}, ${conf[i].titulo}`);
-          const c = cfg(); c.etiquetaManual = `${previo}Ahora: obra ${i + 1} de ${conf.length}, «${conf[i].titulo}». Al procesar se abrirá la siguiente; «Cancelar» detiene la búsqueda y conserva lo ya agregado.`;
+        for (let i = 0; i < lotes.length; i++) {
+          const lote = lotes[i];
+          const titulos = lote.map(o => `«${o.titulo}»`).join(', ');
+          prog(`grupo ${i + 1} de ${lotes.length}: ${titulos}`);
+          const c = cfg(); c.etiquetaManual = `${previo}Ahora: grupo ${i + 1} de ${lotes.length} (${lote.length} ${lote.length === 1 ? 'obra' : 'obras'}: ${titulos}). Al procesar se abrirá el grupo siguiente; «Cancelar» detiene la búsqueda y conserva lo ya agregado.`;
           try {
-            const { datos } = await Api.buscarMediaciones(c, estado.perfil, conf[i], conf, m => prog(`obra ${i + 1} de ${conf.length}, ${m}`));
-            const n = integrarRelaciones(datos, 'descubierto', conf[i].id);
+            const r = lote.length === 1
+              ? await Api.buscarMediaciones(c, estado.perfil, lote[0], conf, m => prog(`grupo ${i + 1} de ${lotes.length}, ${m}`))
+              : await Api.buscarMediacionesLote(c, estado.perfil, lote, conf, m => prog(`grupo ${i + 1} de ${lotes.length}, ${m}`));
+            const n = integrarRelaciones(r.datos, 'descubierto', lote.length === 1 ? lote[0].id : null);
+            const hechas = (r.datos.busquedas_realizadas || []).length;
             total += n; if (!n) sinResultado++;
-            previo = `Obra ${i + 1} procesada: ${n} ${n === 1 ? 'relación agregada' : 'relaciones agregadas'}. `;
+            previo = n ? `Grupo ${i + 1} procesado: ${n} ${n === 1 ? 'relación agregada' : 'relaciones agregadas'}. ` : `Grupo ${i + 1} procesado sin relaciones${hechas ? ` (el asistente declaró ${hechas} búsquedas)` : ' (el asistente no declaró búsquedas: revise que tenga la búsqueda web activada)'}. `;
             guardar(); render();
           } catch (e) {
-            if (e.cancelado) { guardar(); render(); throw new Error(`Búsqueda detenida en la obra ${i + 1} de ${conf.length}. Se guardaron ${total} relaciones de las obras anteriores.`); }
+            if (e.cancelado) { guardar(); render(); throw new Error(`Búsqueda detenida en el grupo ${i + 1} de ${lotes.length}. Se guardaron ${total} relaciones de los grupos anteriores.`); }
             if (/API \(4(01|03)\)|Falta la clave/.test(e.message)) throw e;
-            previo = `Obra ${i + 1}: ${e.message} `;
+            previo = `Grupo ${i + 1}: ${e.message} `;
           }
         }
-        if (sinResultado) prog(`${total} relaciones nuevas; ${sinResultado} obras sin resultados`);
-        else prog(`${total} relaciones nuevas`);
+        prog(sinResultado ? `${total} relaciones nuevas; ${sinResultado} grupos sin resultados` : `${total} relaciones nuevas`);
       });
     };
     $('#buscarOC').onclick = () => tarea('Buscando reconocimientos de trayectoria', async prog => {
