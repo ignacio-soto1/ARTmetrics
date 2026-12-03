@@ -482,15 +482,24 @@
       const conf = estado.obras.filter(x => x.confirmada !== false);
       if (!conf.length) { aviso('Primero hay que tener obras: use «Sugerir obras» o «Agregar obra». Las mediaciones se buscan obra por obra.', true); abrirPestana('obras'); return; }
       tarea('Buscando mediaciones', async prog => {
-        let total = 0;
+        let total = 0, sinResultado = 0, previo = '';
         for (let i = 0; i < conf.length; i++) {
           prog(`obra ${i + 1} de ${conf.length}, ${conf[i].titulo}`);
+          const c = cfg(); c.etiquetaManual = `${previo}Ahora: obra ${i + 1} de ${conf.length}, «${conf[i].titulo}». Al procesar se abrirá la siguiente; «Cancelar» detiene la búsqueda y conserva lo ya agregado.`;
           try {
-            const { datos } = await Api.buscarMediaciones(cfg(), estado.perfil, conf[i], conf, m => prog(`obra ${i + 1} de ${conf.length}, ${m}`));
-            total += integrarRelaciones(datos, 'descubierto'); guardar(); render();
-          } catch (e) { if (/API \(4(01|03)\)|Falta la clave/.test(e.message)) throw e; }
+            const { datos } = await Api.buscarMediaciones(c, estado.perfil, conf[i], conf, m => prog(`obra ${i + 1} de ${conf.length}, ${m}`));
+            const n = integrarRelaciones(datos, 'descubierto');
+            total += n; if (!n) sinResultado++;
+            previo = `Obra ${i + 1} procesada: ${n} ${n === 1 ? 'relación agregada' : 'relaciones agregadas'}. `;
+            guardar(); render();
+          } catch (e) {
+            if (e.cancelado) { guardar(); render(); throw new Error(`Búsqueda detenida en la obra ${i + 1} de ${conf.length}. Se guardaron ${total} relaciones de las obras anteriores.`); }
+            if (/API \(4(01|03)\)|Falta la clave/.test(e.message)) throw e;
+            previo = `Obra ${i + 1}: ${e.message} `;
+          }
         }
-        prog(`${total} relaciones nuevas`);
+        if (sinResultado) prog(`${total} relaciones nuevas; ${sinResultado} obras sin resultados`);
+        else prog(`${total} relaciones nuevas`);
       });
     };
     $('#buscarOC').onclick = () => tarea('Buscando reconocimientos de trayectoria', async prog => {

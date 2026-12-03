@@ -68,12 +68,12 @@
 
   /* Modo manual: la instrucción se copia a claude.ai (u otro asistente con búsqueda web)
      y la respuesta se pega de vuelta. No requiere clave ni tiene costo adicional. */
-  function manual(sistema, usuario, maxBusquedas) {
+  function manual(sistema, usuario, maxBusquedas, etiqueta) {
     return new Promise((resolve, reject) => {
       const texto = sistema + '\n\n' + usuario + (maxBusquedas > 0 ? '\n\nUse la búsqueda web para responder.' : '');
       const d = document.createElement('dialog');
       d.className = 'manual';
-      d.innerHTML = `<h2>Búsqueda manual</h2>
+      d.innerHTML = `<h2>Búsqueda manual</h2>${etiqueta ? `<p class="etiqueta-manual">${etiqueta.replace(/[<>&]/g, '')}</p>` : ''}
         <ol>
           <li>Copie la instrucción y péguela en un chat nuevo de Claude o de Kimi, con la búsqueda web activada.</li>
           <li>Cuando el asistente responda, copie la respuesta completa y péguela abajo.</li>
@@ -95,9 +95,10 @@
           try { await navigator.clipboard.writeText(texto); a.textContent = 'Instrucción copiada'; }
           catch (e) { d.querySelector('.instruccion').select(); a.textContent = 'Seleccionada: copie con Ctrl+C o ⌘C'; }
         }
-        if (a.dataset.a === 'cancelar') { cerrar(); reject(new Error('Búsqueda manual cancelada.')); }
+        if (a.dataset.a === 'cancelar') { cerrar(); const e = new Error('Búsqueda manual cancelada.'); e.cancelado = true; reject(e); }
         if (a.dataset.a === 'procesar') {
           const r = d.querySelector('.respuesta').value;
+          if (!r.trim()) { const p = d.querySelector('.error-manual'); p.hidden = false; p.textContent = 'Pegue primero la respuesta del asistente.'; return; }
           try { const datos = extraerJSON(r); cerrar(); resolve({ datos, busquedas: 0 }); }
           catch (e) { const p = d.querySelector('.error-manual'); p.hidden = false; p.textContent = 'No encontré un bloque JSON válido en la respuesta. Pídale al asistente que entregue solo el bloque JSON y péguelo de nuevo.'; }
         }
@@ -146,9 +147,9 @@
     return (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/i.test(m.name) && !/embedding|tts|image|audio|live/i.test(m.name)).map(m => ({ id: m.name.replace(/^models\//, ''), nombre: m.displayName || m.name }));
   }
 
-  async function llamar({ clave, modelo, modo, claveGemini, modeloGemini, sistema, usuario, maxBusquedas, alProgreso }) {
+  async function llamar({ clave, modelo, modo, claveGemini, modeloGemini, etiquetaManual, sistema, usuario, maxBusquedas, alProgreso }) {
     if (modo === 'gemini') return llamarGemini({ claveGemini, modeloGemini, sistema, usuario, maxBusquedas, alProgreso });
-    if (modo === 'manual') { if (alProgreso) alProgreso('esperando la respuesta pegada desde Claude'); return manual(sistema, usuario, maxBusquedas); }
+    if (modo === 'manual') { if (alProgreso) alProgreso('esperando la respuesta pegada desde Claude'); return manual(sistema, usuario, maxBusquedas, etiquetaManual); }
     if (!clave) throw new Error('Falta la clave de la API. Agréguela en Configuración o elija el modo manual, que es gratuito.');
     let mensajes = [{ role: 'user', content: usuario }];
     const herramientas = maxBusquedas > 0 ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: maxBusquedas }] : undefined;

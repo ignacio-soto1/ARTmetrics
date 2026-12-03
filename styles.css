@@ -224,3 +224,4 @@ dialog.manual .error-manual { color: var(--arandano); }
 .boton { text-decoration: none; }
 
 .rel .cita.duda { color: var(--arandano); }
+.etiqueta-manual { background: var(--fiordo-claro); padding: .5rem .8rem; border-radius: var(--r); font-size: .92rem; }
