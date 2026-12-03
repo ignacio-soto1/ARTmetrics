@@ -157,11 +157,26 @@
         <label>Modo de búsqueda
           <select id="modo">
             <option value="manual">Manual, con Claude o Kimi en el navegador (gratuito)</option>
-            <option value="api">Automático, con clave de la API (de pago)</option>
+            <option value="gemini">Automático con Google Gemini (clave gratuita, en prueba)</option>
+            <option value="api">Automático con Claude (clave de la API, de pago)</option>
           </select>
         </label>
       </div>
       <p class="nota">En el modo manual, cada búsqueda abre un cuadro con una instrucción para copiar en Claude o en Kimi. Usted pega la respuesta y el sistema la procesa. No necesita clave ni tiene costo adicional.</p>
+      <div id="camposGemini" hidden>
+        <p class="nota">Obtenga una clave gratuita en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, sin tarjeta. Si el nivel gratuito de su cuenta no admite la búsqueda en Google, la primera búsqueda mostrará un error y no habrá cobro.</p>
+        <div class="campos">
+          <label>Clave de Gemini<input id="claveGemini" type="password" autocomplete="off" placeholder="AIza..."></label>
+          <label>Modelo
+            <select id="modeloGemini"><option value="gemini-flash-latest">Gemini Flash, versión más reciente</option></select>
+          </label>
+        </div>
+        <div class="fila-botones">
+          <button id="guardarGemini">Guardar configuración</button>
+          <button id="cargarModelos" class="sec">Cargar modelos de mi cuenta</button>
+          <button id="probarGemini" class="sec">Probar búsqueda</button>
+        </div>
+      </div>
       <div id="camposApi">
         <div class="campos">
           <label>Clave de la API de Anthropic<input id="clave" type="password" autocomplete="off" placeholder="sk-ant-..."></label>

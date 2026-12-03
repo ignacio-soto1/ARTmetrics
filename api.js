@@ -83,7 +83,46 @@
     });
   }
 
-  async function llamar({ clave, modelo, modo, sistema, usuario, maxBusquedas, alProgreso }) {
+  /* Google Gemini con búsqueda en Google (grounding). La clave se obtiene gratis en Google AI Studio;
+     si el nivel gratuito no admite la búsqueda, la API responde con un error y no hay cobro. */
+  async function llamarGemini({ claveGemini, modeloGemini, sistema, usuario, maxBusquedas, alProgreso }) {
+    if (!claveGemini) throw new Error('Falta la clave de Gemini. Obténgala gratis en aistudio.google.com y agréguela en Configuración.');
+    const modelo = (modeloGemini || 'gemini-flash-latest').replace(/^models\//, '');
+    const cuerpo = {
+      systemInstruction: { parts: [{ text: sistema }] },
+      contents: [{ role: 'user', parts: [{ text: usuario + (maxBusquedas > 0 ? '\n\nUse la búsqueda en Google para responder y entregue el bloque JSON al final.' : '') }] }]
+    };
+    if (maxBusquedas > 0) cuerpo.tools = [{ google_search: {} }];
+    if (alProgreso) alProgreso('consultando Gemini' + (maxBusquedas > 0 ? ' con búsqueda en Google' : ''));
+    let resp;
+    try {
+      resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': claveGemini }, body: JSON.stringify(cuerpo)
+      });
+    } catch (e) { throw new Error('No se pudo conectar con Gemini desde esta página.'); }
+    const datos = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const msg = (datos.error && datos.error.message) || ('HTTP ' + resp.status);
+      if (resp.status === 429) throw new Error('Gemini rechazó la solicitud por límite de uso (429). Si ocurre en la primera búsqueda, lo más probable es que su nivel gratuito no incluya la búsqueda en Google. Use el modo manual. Detalle: ' + msg.slice(0, 200));
+      if (resp.status === 404) throw new Error('El modelo «' + modelo + '» no existe para su clave. Use «Cargar modelos» en Configuración y elija otro. Detalle: ' + msg.slice(0, 200));
+      throw new Error('Error de Gemini (' + resp.status + '): ' + msg.slice(0, 300));
+    }
+    const cand = (datos.candidates || [])[0] || {};
+    const texto = ((cand.content && cand.content.parts) || []).map(p => p.text || '').join('');
+    const consultas = (cand.groundingMetadata && cand.groundingMetadata.webSearchQueries) || [];
+    if (!texto) throw new Error('Gemini no devolvió texto' + (cand.finishReason ? ' (motivo: ' + cand.finishReason + ')' : '') + '.');
+    return { datos: extraerJSON(texto), busquedas: consultas.length };
+  }
+
+  async function modelosGemini(clave) {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': clave } });
+    const d = await r.json();
+    if (!r.ok) throw new Error((d.error && d.error.message) || ('HTTP ' + r.status));
+    return (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/i.test(m.name) && !/embedding|tts|image|audio|live/i.test(m.name)).map(m => ({ id: m.name.replace(/^models\//, ''), nombre: m.displayName || m.name }));
+  }
+
+  async function llamar({ clave, modelo, modo, claveGemini, modeloGemini, sistema, usuario, maxBusquedas, alProgreso }) {
+    if (modo === 'gemini') return llamarGemini({ claveGemini, modeloGemini, sistema, usuario, maxBusquedas, alProgreso });
     if (modo === 'manual') { if (alProgreso) alProgreso('esperando la respuesta pegada desde Claude'); return manual(sistema, usuario, maxBusquedas); }
     if (!clave) throw new Error('Falta la clave de la API. Agréguela en Configuración o elija el modo manual, que es gratuito.');
     let mensajes = [{ role: 'user', content: usuario }];
@@ -200,7 +239,7 @@ Devuelva SOLO un bloque JSON: {"personas": [{"nombre": "", "variantes": "", "ins
     return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: Math.min(6, cfg.reglas.busqueda.max_busquedas_obras), alProgreso });
   }
 
-  const Api = { buscarPersonas, buscarObras, buscarMediaciones, buscarObraCompleta, analizarEvidencia, extraerJSON };
+  const Api = { modelosGemini, buscarPersonas, buscarObras, buscarMediaciones, buscarObraCompleta, analizarEvidencia, extraerJSON };
   if (typeof module !== 'undefined' && module.exports) module.exports = Api;
   else root.Api = Api;
 })(typeof window !== 'undefined' ? window : globalThis);

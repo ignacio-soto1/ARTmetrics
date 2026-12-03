@@ -61,7 +61,7 @@
     $('#estado').innerHTML = msg ? `<div class="${error ? 'error' : ''}">${esc(msg)}</div>` : '';
     if (msg && !error && !ocupado) temporizador = setTimeout(() => { $('#estado').innerHTML = ''; }, 7000);
   }
-  function cfg() { return { clave: leer(K_CLAVE) || $('#clave').value.trim(), modelo: $('#modelo').value, modo: $('#modo').value, reglas }; }
+  function cfg() { return { clave: leer(K_CLAVE) || $('#clave').value.trim(), modelo: $('#modelo').value, modo: $('#modo').value, claveGemini: leer('artmetrics.claveGemini') || $('#claveGemini').value.trim(), modeloGemini: $('#modeloGemini').value, reglas }; }
 
   async function tarea(etiqueta, fn) {
     if (ocupado) return;
@@ -556,7 +556,27 @@
     if (/claude\.ai|claudeusercontent|claude\.site/.test(location.hostname) || window.self !== window.top) $('#avisoVista').textContent = 'Está viendo una vista de demostración: puede explorar los ejemplos y calibrar las reglas, pero la búsqueda en la web solo funciona en la versión publicada en GitHub Pages.';
     if (leer(K_MODELO)) $('#modelo').value = leer(K_MODELO);
     $('#modo').value = leer('artmetrics.modo') || (leer(K_CLAVE) ? 'api' : 'manual');
-    const modoVisible = () => { $('#camposApi').hidden = $('#modo').value !== 'api'; };
+    const modoVisible = () => { $('#camposApi').hidden = $('#modo').value !== 'api'; $('#camposGemini').hidden = $('#modo').value !== 'gemini'; };
+    $('#claveGemini').value = leer('artmetrics.claveGemini') || '';
+    const mg = leer('artmetrics.modeloGemini');
+    if (mg) { if (![...$('#modeloGemini').options].some(o => o.value === mg)) $('#modeloGemini').add(new Option(mg, mg)); $('#modeloGemini').value = mg; }
+    $('#guardarGemini').onclick = () => { escribir('artmetrics.claveGemini', $('#claveGemini').value.trim()); escribir('artmetrics.modeloGemini', $('#modeloGemini').value); escribir('artmetrics.modo', 'gemini'); aviso('Configuración de Gemini guardada en este navegador.'); };
+    $('#modeloGemini').onchange = () => escribir('artmetrics.modeloGemini', $('#modeloGemini').value);
+    $('#cargarModelos').onclick = () => tarea('Cargando modelos de Gemini', async prog => {
+      const clave = $('#claveGemini').value.trim(); if (!clave) throw new Error('Escriba primero la clave de Gemini.');
+      const lista = await Api.modelosGemini(clave);
+      const actualM = $('#modeloGemini').value;
+      $('#modeloGemini').innerHTML = '<option value="gemini-flash-latest">Gemini Flash, versión más reciente</option>' + lista.map(m => `<option value="${esc(m.id)}">${esc(m.nombre)} (${esc(m.id)})</option>`).join('');
+      if ([...$('#modeloGemini').options].some(o => o.value === actualM)) $('#modeloGemini').value = actualM;
+      prog(`${lista.length} modelos disponibles`);
+    });
+    $('#probarGemini').onclick = () => tarea('Probando Gemini con búsqueda', async prog => {
+      escribir('artmetrics.claveGemini', $('#claveGemini').value.trim());
+      const c = cfg(); c.modo = 'gemini';
+      const { datos, busquedas } = await Api.buscarPersonas(c, { apellidos: 'Parra', nombre: 'Violeta', institucion: '' }, prog);
+      const n = (datos.personas || []).length;
+      prog(busquedas > 0 ? `funciona: ${n} personas encontradas con ${busquedas} búsquedas en Google` : `respondió con ${n} personas, pero sin usar la búsqueda en Google; los resultados pueden venir solo de la memoria del modelo`);
+    });
     $('#modo').onchange = () => { escribir('artmetrics.modo', $('#modo').value); modoVisible(); };
     modoVisible();
 
