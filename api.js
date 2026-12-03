@@ -100,7 +100,7 @@
           const r = d.querySelector('.respuesta').value;
           if (!r.trim()) { const p = d.querySelector('.error-manual'); p.hidden = false; p.textContent = 'Pegue primero la respuesta del asistente.'; return; }
           try { const datos = extraerJSON(r); cerrar(); resolve({ datos, busquedas: 0 }); }
-          catch (e) { const p = d.querySelector('.error-manual'); p.hidden = false; p.textContent = 'No encontré un bloque JSON válido en la respuesta. Pídale al asistente que entregue solo el bloque JSON y péguelo de nuevo.'; }
+          catch (e) { const p = d.querySelector('.error-manual'); p.hidden = false; p.textContent = 'No encontré un bloque JSON válido en la respuesta. Pídale al asistente que entregue solo el bloque JSON y péguelo de nuevo.'; p.scrollIntoView({ block: 'center' }); }
         }
       });
       d.addEventListener('cancel', ev => { ev.preventDefault(); });

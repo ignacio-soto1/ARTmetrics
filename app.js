@@ -333,11 +333,26 @@
     return nuevas;
   }
   function claveRel(r) { return Engine.norm(r.mediador) + '|' + (r.obras || []).slice().sort().join('+') + '|' + (Engine.year(r.fecha) || '') + '|' + r.capa; }
-  function integrarRelaciones(datos, procedencia) {
+  function integrarRelaciones(datos, procedencia, obraPorDefecto) {
     const ids = new Set(estado.obras.map(o => o.id).concat(['OC']));
+    const porTitulo = {}; estado.obras.forEach(o => { porTitulo[Engine.norm(o.titulo)] = o.id; });
+    const resolver = x => {
+      if (x === undefined || x === null || x === '') return null;
+      const t = String(x).trim();
+      if (ids.has(t)) return t;
+      if (/^(obra completa|oc|trayectoria)$/i.test(t)) return 'OC';
+      const n = Engine.norm(t);
+      if (porTitulo[n]) return porTitulo[n];
+      const parcial = Object.keys(porTitulo).find(k => k && (k.includes(n) || n.includes(k)));
+      return parcial ? porTitulo[parcial] : null;
+    };
     let nuevas = 0;
-    (datos.relaciones || datos.mediaciones || datos.relations || []).forEach(r => {
-      const obras = (Array.isArray(r.obras) ? r.obras : [r.obras]).filter(id => ids.has(id));
+    const lista = datos.relaciones || datos.mediaciones || datos.relations || [];
+    lista.forEach(r0 => {
+      const r = Object.assign({}, r0, { mediador: r0.mediador || r0.mediator || r0.agente || r0.institucion || '' });
+      const crudo = r.obras !== undefined ? r.obras : (r.obra !== undefined ? r.obra : r.work);
+      let obras = (Array.isArray(crudo) ? crudo : [crudo]).map(resolver).filter(Boolean);
+      if (!obras.length && obraPorDefecto) obras = [obraPorDefecto];
       if (!obras.length || !r.mediador) return;
       const nueva = {
         id: uid('r'), obras, conjunto: r.conjunto || '', mediador: r.mediador, tipo_mediador: r.tipo_mediador || '',
@@ -472,7 +487,7 @@
       }
       if (b.dataset.accion === 'buscarObra') tarea(`Buscando mediaciones de «${obra.titulo}»`, async prog => {
         const { datos, busquedas } = await Api.buscarMediaciones(cfg(), estado.perfil, obra, estado.obras.filter(x => x.confirmada !== false), prog);
-        const n = integrarRelaciones(datos, 'descubierto');
+        const n = integrarRelaciones(datos, 'descubierto', obra.id);
         const hechas = (datos.busquedas_realizadas || []).length;
         if (!n) throw new Error(`No se encontraron mediaciones para «${obra.titulo}»${hechas ? ` tras ${hechas} búsquedas declaradas` : ''}. Verifique que el asistente tenga la búsqueda web activada; si la tenía, la obra quizá no deja rastro en la web abierta y conviene aportar evidencia (programas de mano, reseñas).`);
         prog(`${n} relaciones nuevas en ${busquedas || hechas} búsquedas`);
@@ -488,7 +503,7 @@
           const c = cfg(); c.etiquetaManual = `${previo}Ahora: obra ${i + 1} de ${conf.length}, «${conf[i].titulo}». Al procesar se abrirá la siguiente; «Cancelar» detiene la búsqueda y conserva lo ya agregado.`;
           try {
             const { datos } = await Api.buscarMediaciones(c, estado.perfil, conf[i], conf, m => prog(`obra ${i + 1} de ${conf.length}, ${m}`));
-            const n = integrarRelaciones(datos, 'descubierto');
+            const n = integrarRelaciones(datos, 'descubierto', conf[i].id);
             total += n; if (!n) sinResultado++;
             previo = `Obra ${i + 1} procesada: ${n} ${n === 1 ? 'relación agregada' : 'relaciones agregadas'}. `;
             guardar(); render();
@@ -504,7 +519,7 @@
     };
     $('#buscarOC').onclick = () => tarea('Buscando reconocimientos de trayectoria', async prog => {
       const { datos, busquedas } = await Api.buscarObraCompleta(cfg(), estado.perfil, estado.obras.filter(x => x.confirmada !== false), prog);
-      prog(`${integrarRelaciones(datos, 'descubierto')} relaciones nuevas en ${busquedas} búsquedas`);
+      prog(`${integrarRelaciones(datos, 'descubierto', 'OC')} relaciones nuevas en ${busquedas} búsquedas`);
     });
     $('#agregarRelacion').onclick = () => {
       estado.relaciones.unshift({ id: uid('r'), obras: [estado.obras[0] ? estado.obras[0].id : 'OC'], conjunto: '', mediador: '', tipo_mediador: '', capa: 'activacion', tipo: 'realizacion', decision: 'curaduria_externa', relacion_autor: 'externo', pais: estado.perfil.pais || '', fecha: '', procedencia: 'declarado', fuente: '', cita: '', incluir: null });
