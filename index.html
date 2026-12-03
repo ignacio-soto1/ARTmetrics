@@ -154,18 +154,29 @@
       <p class="nota" id="avisoVista"></p>
       <p class="nota">Las búsquedas usan la API de Claude con búsqueda web, llamada desde este navegador. La clave queda guardada solo aquí. Cada búsqueda tiene costo en su cuenta de la API.</p>
       <div class="campos">
-        <label>Clave de la API de Anthropic<input id="clave" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
-        <label>Modelo
-          <select id="modelo">
-            <option value="claude-sonnet-5-5">Claude Sonnet 5.5, recomendado</option>
-            <option value="claude-opus-5-5">Claude Opus 5.5, más preciso y más costoso</option>
-            <option value="claude-haiku-5-5">Claude Haiku 5.5, más rápido y menos preciso</option>
+        <label>Modo de búsqueda
+          <select id="modo">
+            <option value="manual">Manual, con su cuenta de Claude (gratuito)</option>
+            <option value="api">Automático, con clave de la API (de pago)</option>
           </select>
         </label>
       </div>
-      <div class="fila-botones">
-        <button id="guardarClave">Guardar configuración</button>
-        <button id="borrarClave" class="sec">Borrar clave</button>
+      <p class="nota">En el modo manual, cada búsqueda abre un cuadro con una instrucción para copiar en Claude. Usted pega la respuesta y el sistema la procesa. No necesita clave ni tiene costo adicional.</p>
+      <div id="camposApi">
+        <div class="campos">
+          <label>Clave de la API de Anthropic<input id="clave" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
+          <label>Modelo
+            <select id="modelo">
+              <option value="claude-sonnet-5-5">Claude Sonnet 5.5, recomendado</option>
+              <option value="claude-opus-5-5">Claude Opus 5.5, más preciso y más costoso</option>
+              <option value="claude-haiku-5-5">Claude Haiku 5.5, más rápido y menos preciso</option>
+            </select>
+          </label>
+        </div>
+        <div class="fila-botones">
+          <button id="guardarClave">Guardar configuración</button>
+          <button id="borrarClave" class="sec">Borrar clave</button>
+        </div>
       </div>
       <h2>Datos del perfil</h2>
       <div class="fila-botones">

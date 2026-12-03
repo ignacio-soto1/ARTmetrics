@@ -61,7 +61,7 @@
     $('#estado').innerHTML = msg ? `<div class="${error ? 'error' : ''}">${esc(msg)}</div>` : '';
     if (msg && !error && !ocupado) temporizador = setTimeout(() => { $('#estado').innerHTML = ''; }, 7000);
   }
-  function cfg() { return { clave: leer(K_CLAVE) || $('#clave').value.trim(), modelo: $('#modelo').value, reglas }; }
+  function cfg() { return { clave: leer(K_CLAVE) || $('#clave').value.trim(), modelo: $('#modelo').value, modo: $('#modo').value, reglas }; }
 
   async function tarea(etiqueta, fn) {
     if (ocupado) return;
@@ -555,6 +555,10 @@
     $('#clave').value = leer(K_CLAVE) || '';
     if (/claude\.ai|claudeusercontent|claude\.site/.test(location.hostname) || window.self !== window.top) $('#avisoVista').textContent = 'Está viendo una vista de demostración: puede explorar los ejemplos y calibrar las reglas, pero la búsqueda en la web solo funciona en la versión publicada en GitHub Pages.';
     if (leer(K_MODELO)) $('#modelo').value = leer(K_MODELO);
+    $('#modo').value = leer('artmetrics.modo') || (leer(K_CLAVE) ? 'api' : 'manual');
+    const modoVisible = () => { $('#camposApi').hidden = $('#modo').value !== 'api'; };
+    $('#modo').onchange = () => { escribir('artmetrics.modo', $('#modo').value); modoVisible(); };
+    modoVisible();
 
     enlazar(); renderReglas(); mostrarVista(); render();
   }

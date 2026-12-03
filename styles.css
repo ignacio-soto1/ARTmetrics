@@ -215,3 +215,10 @@ footer { text-align: center; color: var(--pizarra); font-size: .85rem; padding: 
 button.enlace { background: none; border: 0; padding: 0; color: var(--fiordo); font-size: 1.02rem; font-weight: 500; text-align: left; white-space: normal; }
 button.enlace:hover { text-decoration: underline; }
 #vista-buscar .lista-pestanas { margin-top: 1.2rem; }
+dialog.manual { border: 1px solid var(--linea); border-radius: var(--r); background: var(--abedul); color: var(--granito); width: min(720px, 94vw); max-height: 92vh; overflow: auto; padding: 1.4rem 1.6rem; }
+dialog.manual::backdrop { background: rgba(30, 36, 40, .45); }
+dialog.manual h2 { margin-top: 0; }
+dialog.manual ol { padding-left: 1.2rem; margin: .4rem 0 1rem; }
+dialog.manual textarea { margin: .4rem 0; font-size: .85rem; }
+dialog.manual .error-manual { color: var(--arandano); }
+.boton { text-decoration: none; }

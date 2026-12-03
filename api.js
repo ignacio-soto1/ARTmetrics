@@ -41,8 +41,50 @@
     return JSON.parse(candidato.slice(ini, fin + 1));
   }
 
-  async function llamar({ clave, modelo, sistema, usuario, maxBusquedas, alProgreso }) {
-    if (!clave) throw new Error('Falta la clave de la API (sección Configuración).');
+  /* Modo manual: la instrucción se copia a claude.ai (u otro asistente con búsqueda web)
+     y la respuesta se pega de vuelta. No requiere clave ni tiene costo adicional. */
+  function manual(sistema, usuario, maxBusquedas) {
+    return new Promise((resolve, reject) => {
+      const texto = sistema + '\n\n' + usuario + (maxBusquedas > 0 ? '\n\nUse la búsqueda web para responder.' : '');
+      const d = document.createElement('dialog');
+      d.className = 'manual';
+      d.innerHTML = `<h2>Búsqueda manual</h2>
+        <ol>
+          <li>Copie la instrucción y péguela en un chat nuevo de Claude con búsqueda web activada.</li>
+          <li>Cuando Claude responda, copie la respuesta completa y péguela abajo.</li>
+        </ol>
+        <textarea class="instruccion" rows="6" readonly></textarea>
+        <div class="fila-botones"><button type="button" data-a="copiar">Copiar instrucción</button>
+          <a class="boton sec" href="https://claude.ai/new" target="_blank" rel="noopener">Abrir Claude</a></div>
+        <label>Respuesta de Claude<textarea class="respuesta" rows="8" placeholder="Pegue aquí la respuesta, con el bloque JSON"></textarea></label>
+        <p class="nota error-manual" hidden></p>
+        <div class="fila-botones"><button type="button" data-a="procesar">Procesar respuesta</button>
+          <button type="button" class="sec" data-a="cancelar">Cancelar</button></div>`;
+      d.querySelector('.instruccion').value = texto; d.querySelector('.instruccion').scrollTop = 0;
+      document.body.appendChild(d);
+      const cerrar = () => { d.close(); d.remove(); };
+      d.addEventListener('click', async ev => {
+        const a = ev.target.closest('[data-a]'); if (!a) return;
+        if (a.dataset.a === 'copiar') {
+          try { await navigator.clipboard.writeText(texto); a.textContent = 'Instrucción copiada'; }
+          catch (e) { d.querySelector('.instruccion').select(); a.textContent = 'Seleccionada: copie con Ctrl+C o ⌘C'; }
+        }
+        if (a.dataset.a === 'cancelar') { cerrar(); reject(new Error('Búsqueda manual cancelada.')); }
+        if (a.dataset.a === 'procesar') {
+          const r = d.querySelector('.respuesta').value;
+          try { const datos = extraerJSON(r); cerrar(); resolve({ datos, busquedas: 0 }); }
+          catch (e) { const p = d.querySelector('.error-manual'); p.hidden = false; p.textContent = 'No encontré un bloque JSON válido en la respuesta. Pídale a Claude que entregue solo el bloque JSON y péguelo de nuevo.'; }
+        }
+      });
+      d.addEventListener('cancel', ev => { ev.preventDefault(); });
+      d.showModal();
+      d.querySelectorAll('button').forEach(b => { b.disabled = false; });
+    });
+  }
+
+  async function llamar({ clave, modelo, modo, sistema, usuario, maxBusquedas, alProgreso }) {
+    if (modo === 'manual') { if (alProgreso) alProgreso('esperando la respuesta pegada desde Claude'); return manual(sistema, usuario, maxBusquedas); }
+    if (!clave) throw new Error('Falta la clave de la API. Agréguela en Configuración o elija el modo manual, que es gratuito.');
     let mensajes = [{ role: 'user', content: usuario }];
     const herramientas = maxBusquedas > 0 ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: maxBusquedas }] : undefined;
     let textoFinal = '';
