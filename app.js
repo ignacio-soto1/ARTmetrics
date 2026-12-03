@@ -382,7 +382,7 @@
     $('#resultadosWeb').innerHTML = `<h2>Personas encontradas en la web</h2><p class="nota">Elija la persona correcta. Las demás son homónimos o coincidencias parciales.</p>
       <table class="desc resultados"><thead><tr><th>Persona</th><th>Afiliación</th><th>Ciudad</th><th>País</th><th></th></tr></thead><tbody>
       ${candidatos.map((p, i) => `<tr><td><strong>${esc(p.nombre)}</strong>${p.disciplina ? `<div class="nota">${esc(p.disciplina)}${p.roles ? ', ' + esc(p.roles) : ''}</div>` : ''}${p.descripcion ? `<div class="nota">${esc(p.descripcion)}</div>` : ''}${p.fuente ? `<a href="${esc(p.fuente)}" target="_blank" rel="noopener">Fuente</a>` : ''}</td>
-        <td>${esc([p.institucion, p.unidad].filter(Boolean).join(', '))}</td><td>${esc(p.ciudad)}</td><td>${esc(p.pais)}</td>
+        <td>${esc([p.institucion, p.unidad].filter(Boolean).join(', ').replace(/\s*\([^)]*\)/g, ''))}</td><td>${esc(p.ciudad)}</td><td>${esc(p.pais)}</td>
         <td><button class="sec" data-crear="${i}">Crear perfil</button></td></tr>`).join('')}
       </tbody></table>`;
   }
@@ -443,7 +443,8 @@
     $('#resultadosWeb').addEventListener('click', ev => {
       const b = ev.target.closest('[data-crear]'); if (!b) return;
       const p = candidatos[+b.dataset.crear]; const q0 = consulta();
-      nuevoPerfil({ nombre: p.nombre, variantes: p.variantes || '', institucion: p.institucion || '', unidad: p.unidad || '', disciplina: p.disciplina || '', pais: p.pais || '', orcid: p.orcid || '', sitio: p.sitio || q0.sitio || '' });
+      const limpiar = t => String(t || '').replace(/\s*\([^)]*\)/g, '').replace(/\s*[,;]\s*(ex|fue|actual|antes|desde|director|directora|subdirector|subdirectora|decano|decana|profesor|profesora|académico|académica)\b.*$/i, '').trim();
+      nuevoPerfil({ nombre: p.nombre, variantes: p.variantes || '', institucion: limpiar(p.institucion), unidad: limpiar(p.unidad), disciplina: p.disciplina || '', pais: p.pais || '', orcid: p.orcid || '', sitio: p.sitio || q0.sitio || '' });
       estado.identidad = p.descripcion || ''; guardar();
       location.hash = '#perfil'; render();
       aviso('Perfil creado. Revise los datos y use «Sugerir obras».');

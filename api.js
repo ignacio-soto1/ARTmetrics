@@ -257,6 +257,7 @@ Sitio web o catálogo en línea: ${consulta.sitio || '(sin dato)'}${consulta.sit
 ${consulta.exacta ? 'Devuelva solo personas cuyo nombre coincida exactamente.' : 'Incluya variantes del nombre y homónimos posibles.'}
 
 Tarea: identifique las personas reales que corresponden a esta búsqueda y distinga los homónimos. Para cada una, indique lo que permite reconocerla.
+En "institucion" y "unidad" escriba solo el nombre oficial de la institución y de la unidad académica donde trabaja hoy (por ejemplo, "Universidad de Chile" y "Departamento de Música y Sonología"), sin cargos, funciones, fechas ni comentarios entre paréntesis. Los cargos y la trayectoria van en "descripcion".
 Devuelva SOLO un bloque JSON: {"personas": [{"nombre": "", "variantes": "", "institucion": "", "unidad": "", "ciudad": "", "pais": "", "disciplina": "", "roles": "<autoria, interpretacion, direccion, etc.>", "descripcion": "<una línea que la distinga de homónimos>", "orcid": "", "sitio": "<sitio personal o catálogo de obras, si existe>", "fuente": "<URL>"}]}`;
     return llamar({ ...cfg, sistema: MARCO, usuario, maxBusquedas: Math.min(6, cfg.reglas.busqueda.max_busquedas_obras), alProgreso });
   }
